@@ -32,10 +32,10 @@ Route::post('/logout', [LoginController::class, 'destroy'])->middleware('auth')-
 // Court owner area
 Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
-});
 
-Route::resource('courts', CourtController::class)->except(['show', 'destroy']);
-Route::patch('courts/{court}/toggle', [CourtController::class, 'toggle'])->name('courts.toggle');
+    Route::resource('courts', CourtController::class)->except(['show', 'destroy']);
+    Route::patch('courts/{court}/toggle', [CourtController::class, 'toggle'])->name('courts.toggle');
+});
 
 Route::get('/book', [CourtScheduleController::class, 'index'])->name('book');
 
