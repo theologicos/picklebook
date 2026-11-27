@@ -35,6 +35,10 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
 
     Route::resource('courts', CourtController::class)->except(['show', 'destroy']);
     Route::patch('courts/{court}/toggle', [CourtController::class, 'toggle'])->name('courts.toggle');
+
+    Route::get('bookings', [AdminBookingController::class, 'index'])->name('bookings.index');
+    Route::post('bookings/{appointment}/confirm', [AdminBookingController::class, 'confirm'])->name('bookings.confirm');
+    Route::post('bookings/{appointment}/cancel', [AdminBookingController::class, 'cancel'])->name('bookings.cancel');
 });
 
 Route::get('/book', [CourtScheduleController::class, 'index'])->name('book');
@@ -47,10 +51,6 @@ Route::middleware('auth')->group(function () {
     Route::post('/bookings/{appointment}/payment', [BookingController::class, 'submitPayment'])->name('bookings.payment');
     Route::post('/bookings/{appointment}/cancel', [BookingController::class, 'cancel'])->name('bookings.cancel');
 });
-
-Route::get('bookings', [AdminBookingController::class, 'index'])->name('bookings.index');
-Route::post('bookings/{appointment}/confirm', [AdminBookingController::class, 'confirm'])->name('bookings.confirm');
-Route::post('bookings/{appointment}/cancel', [AdminBookingController::class, 'cancel'])->name('bookings.cancel');
 
 Route::get('open-play', [AdminOpenPlayController::class, 'index'])->name('open-play.index');
 Route::get('open-play/create', [AdminOpenPlayController::class, 'create'])->name('open-play.create');
