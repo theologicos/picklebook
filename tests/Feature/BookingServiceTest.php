@@ -8,6 +8,7 @@ use App\Enums\PaymentStatus;
 use App\Exceptions\BookingException;
 use App\Models\Appointment;
 use App\Models\Court;
+use App\Models\OpenPlayEntry;
 use App\Models\Setting;
 use App\Models\User;
 use App\Services\BookingService;
@@ -196,6 +197,15 @@ class BookingServiceTest extends TestCase
 
         $this->expectException(BookingException::class);
         $this->bookings->submitGcashReference($second, '1234567890123');
+    }
+
+    public function test_a_reference_number_used_for_open_play_cannot_pay_for_a_booking(): void
+    {
+        OpenPlayEntry::factory()->create(['payment_method' => PaymentMethod::Gcash, 'gcash_reference' => '1234567890123']);
+        $booking = $this->book();
+
+        $this->expectException(BookingException::class);
+        $this->bookings->submitGcashReference($booking, '1234567890123');
     }
 
     public function test_a_late_payment_is_accepted_if_the_slot_is_still_free(): void

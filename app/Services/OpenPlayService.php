@@ -8,6 +8,7 @@ use App\Enums\PaymentMethod;
 use App\Enums\PaymentStatus;
 use App\Enums\SkillLevel;
 use App\Exceptions\OpenPlayException;
+use App\Models\Appointment;
 use App\Models\Court;
 use App\Models\OpenPlayEntry;
 use App\Models\OpenPlayGame;
@@ -217,6 +218,11 @@ class OpenPlayService
 
         if (strlen($reference) < 10 || strlen($reference) > 20) {
             throw new OpenPlayException(__('Enter the reference number from your GCash receipt (10 to 20 digits).'));
+        }
+
+        // The unique index covers open play; court bookings live in their own table.
+        if (Appointment::query()->where('gcash_reference', $reference)->exists()) {
+            throw new OpenPlayException(__('That GCash reference number was already used.'));
         }
 
         try {

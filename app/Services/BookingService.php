@@ -8,6 +8,7 @@ use App\Enums\PaymentStatus;
 use App\Exceptions\BookingException;
 use App\Models\Appointment;
 use App\Models\Court;
+use App\Models\OpenPlayEntry;
 use App\Models\User;
 use App\Support\Business;
 use App\Support\Format;
@@ -150,6 +151,11 @@ class BookingService
         if ($appointment->isHoldExpired()
             && ! $this->availability->isAvailable($appointment->court, $appointment->effective_datetime, $appointment->duration_hours, $appointment->id)) {
             throw new BookingException(__('The hold on this slot ran out and it has been taken. If you already paid, please message us.'));
+        }
+
+        // The unique index covers bookings; open play sign-ups live in their own table.
+        if (OpenPlayEntry::query()->where('gcash_reference', $reference)->exists()) {
+            throw new BookingException(__('That GCash reference number was already used for another booking.'));
         }
 
         try {
