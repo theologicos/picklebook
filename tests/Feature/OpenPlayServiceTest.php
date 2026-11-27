@@ -215,4 +215,27 @@ class OpenPlayServiceTest extends TestCase
         $this->expectException(OpenPlayException::class);
         $this->openPlay->submitGcashReference($entry, '1234 567 890123');
     }
+
+    public function test_cancelling_a_session_releases_its_players_but_keeps_payments(): void
+    {
+        $session = $this->makeSession();
+        $paid = OpenPlayEntry::factory()->create(['open_play_session_id' => $session->id, 'payment_status' => 'paid']);
+        $unpaid = OpenPlayEntry::factory()->create(['open_play_session_id' => $session->id]);
+
+        $this->openPlay->cancelSession($session);
+
+        $this->assertSame(OpenPlaySessionStatus::Cancelled, $session->fresh()->status);
+        $this->assertSame(OpenPlayEntryStatus::Left, $paid->fresh()->status);
+        $this->assertSame(OpenPlayEntryStatus::Left, $unpaid->fresh()->status);
+        $this->assertTrue($paid->fresh()->isPaid());
+    }
+
+    public function test_a_closed_session_does_not_take_gcash_payments(): void
+    {
+        $session = $this->makeSession(['status' => OpenPlaySessionStatus::Closed]);
+        $entry = OpenPlayEntry::factory()->create(['open_play_session_id' => $session->id, 'payment_method' => PaymentMethod::Gcash]);
+
+        $this->expectException(OpenPlayException::class);
+        $this->openPlay->submitGcashReference($entry, '1234567890123');
+    }
 }

@@ -132,14 +132,22 @@ class OpenPlayService
         return $session;
     }
 
-    // Cancel a session that has not started yet.
+    // Cancel a session that has not started yet and release everyone who signed up.
+    // Payment statuses are kept so the owner can see who needs a refund.
     public function cancelSession(OpenPlaySession $session): OpenPlaySession
     {
         if ($session->status !== OpenPlaySessionStatus::Scheduled) {
             throw new OpenPlayException(__('Only a session that has not started can be cancelled. Close it instead.'));
         }
 
-        $session->update(['status' => OpenPlaySessionStatus::Cancelled]);
+        DB::transaction(function () use ($session) {
+            $session->update(['status' => OpenPlaySessionStatus::Cancelled]);
+
+            $session->entries()->active()->update([
+                'status' => OpenPlayEntryStatus::Left->value,
+                'queued_at' => null,
+            ]);
+        });
 
         return $session;
     }
@@ -214,6 +222,10 @@ class OpenPlayService
             || $entry->payment_method !== PaymentMethod::Gcash
             || $entry->payment_status === PaymentStatus::Paid) {
             throw new OpenPlayException(__('This sign-up is not waiting for a GCash payment.'));
+        }
+
+        if (! in_array($entry->session->status, [OpenPlaySessionStatus::Scheduled, OpenPlaySessionStatus::Live], true)) {
+            throw new OpenPlayException(__('This session is no longer running, so it cannot take payments. If you already paid, please message us.'));
         }
 
         if (strlen($reference) < 10 || strlen($reference) > 20) {
