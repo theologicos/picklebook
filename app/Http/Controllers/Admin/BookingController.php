@@ -3,12 +3,19 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Enums\AppointmentStatus;
+use App\Enums\PaymentMethod;
+use App\Enums\PaymentStatus;
 use App\Exceptions\BookingException;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\StaffBookingRequest;
 use App\Models\Appointment;
+use App\Models\Court;
+use App\Models\User;
 use App\Services\BookingService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 class BookingController extends Controller
@@ -43,6 +50,40 @@ class BookingController extends Controller
         return view('admin.bookings.index', compact('bookings', 'filter', 'verifyCount'));
     }
 
+    // Booking form for walk-ins and phone/Messenger bookings. The schedule can pre-fill court, date and hour.
+    public function create(Request $request): View
+    {
+        return view('admin.bookings.create', [
+            'courts' => Court::query()->active()->orderBy('id')->get(),
+            'paymentMethods' => PaymentMethod::cases(),
+            'selected' => $request->only(['court', 'date', 'hour']),
+        ]);
+    }
+
+    public function store(StaffBookingRequest $request): RedirectResponse
+    {
+        $court = Court::query()->findOrFail($request->integer('court_id'));
+
+        try {
+            // One transaction, so a walk-in account is not left behind when the slot turns out to be taken.
+            $booking = DB::transaction(fn () => $this->bookings->book(
+                $court,
+                $this->findOrCreateCustomer($request),
+                $request->startsAt(),
+                $request->integer('hours'),
+                PaymentMethod::from($request->input('payment_method')),
+                $request->input('notes'),
+                asStaff: true,
+                paymentStatus: $request->boolean('paid') ? PaymentStatus::Paid : PaymentStatus::Unpaid,
+            ));
+        } catch (BookingException $e) {
+            return back()->withInput()->with('error', $e->getMessage());
+        }
+
+        return redirect()->route('admin.bookings.index')
+            ->with('success', __('Booking :code saved.', ['code' => $booking->reference_code]));
+    }
+
     // The owner checked the GCash payment (or collected cash).
     public function confirm(Appointment $appointment): RedirectResponse
     {
@@ -64,5 +105,24 @@ class BookingController extends Controller
         }
 
         return back()->with('success', __('Booking :code cancelled.', ['code' => $appointment->reference_code]));
+    }
+
+    /**
+     * Customers are matched by mobile number. Someone new gets an account with a random
+     * password; they can ask the owner for access later (see the register page message).
+     */
+    protected function findOrCreateCustomer(StaffBookingRequest $request): User
+    {
+        $customer = User::query()->firstOrNew(['mobile_number' => $request->input('customer_mobile')]);
+
+        if (! $customer->exists) {
+            $customer->fill([
+                'first_name' => $request->input('customer_first_name'),
+                'last_name' => $request->input('customer_last_name'),
+                'password_hash' => Str::random(40),
+            ])->save();
+        }
+
+        return $customer;
     }
 }

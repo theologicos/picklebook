@@ -38,6 +38,8 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     Route::patch('courts/{court}/toggle', [CourtController::class, 'toggle'])->name('courts.toggle');
 
     Route::get('bookings', [AdminBookingController::class, 'index'])->name('bookings.index');
+    Route::get('bookings/create', [AdminBookingController::class, 'create'])->name('bookings.create');
+    Route::post('bookings', [AdminBookingController::class, 'store'])->name('bookings.store');
     Route::post('bookings/{appointment}/confirm', [AdminBookingController::class, 'confirm'])->name('bookings.confirm');
     Route::post('bookings/{appointment}/cancel', [AdminBookingController::class, 'cancel'])->name('bookings.cancel');
 
