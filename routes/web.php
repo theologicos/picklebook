@@ -40,6 +40,8 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     Route::get('bookings', [AdminBookingController::class, 'index'])->name('bookings.index');
     Route::get('bookings/create', [AdminBookingController::class, 'create'])->name('bookings.create');
     Route::post('bookings', [AdminBookingController::class, 'store'])->name('bookings.store');
+    Route::get('bookings/{appointment}/edit', [AdminBookingController::class, 'edit'])->name('bookings.edit');
+    Route::put('bookings/{appointment}', [AdminBookingController::class, 'update'])->name('bookings.update');
     Route::post('bookings/{appointment}/confirm', [AdminBookingController::class, 'confirm'])->name('bookings.confirm');
     Route::post('bookings/{appointment}/cancel', [AdminBookingController::class, 'cancel'])->name('bookings.cancel');
 

@@ -221,6 +221,10 @@ class BookingService
      */
     public function reschedule(Appointment $appointment, Court $court, CarbonInterface $start, int $hours, ?string $notes = null): Appointment
     {
+        if ($appointment->isCancelled()) {
+            throw new BookingException(__('A cancelled booking cannot be moved. Please create a new booking instead.'));
+        }
+
         return DB::transaction(function () use ($appointment, $court, $start, $hours, $notes) {
             Court::query()->whereKey($court->getKey())->lockForUpdate()->first();
 

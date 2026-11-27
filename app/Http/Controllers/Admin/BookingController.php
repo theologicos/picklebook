@@ -7,6 +7,7 @@ use App\Enums\PaymentMethod;
 use App\Enums\PaymentStatus;
 use App\Exceptions\BookingException;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\RescheduleBookingRequest;
 use App\Http\Requests\Admin\StaffBookingRequest;
 use App\Models\Appointment;
 use App\Models\Court;
@@ -82,6 +83,29 @@ class BookingController extends Controller
 
         return redirect()->route('admin.bookings.index')
             ->with('success', __('Booking :code saved.', ['code' => $booking->reference_code]));
+    }
+
+    // Move a booking to another court or time. The price is recalculated.
+    public function edit(Appointment $appointment): View
+    {
+        return view('admin.bookings.edit', [
+            'booking' => $appointment->load(['court', 'user']),
+            'courts' => Court::query()->active()->orderBy('id')->get(),
+        ]);
+    }
+
+    public function update(RescheduleBookingRequest $request, Appointment $appointment): RedirectResponse
+    {
+        $court = Court::query()->findOrFail($request->integer('court_id'));
+
+        try {
+            $this->bookings->reschedule($appointment, $court, $request->startsAt(), $request->integer('hours'), $request->input('notes'));
+        } catch (BookingException $e) {
+            return back()->withInput()->with('error', $e->getMessage());
+        }
+
+        return redirect()->route('admin.bookings.index')
+            ->with('success', __('Booking :code moved.', ['code' => $appointment->reference_code]));
     }
 
     // The owner checked the GCash payment (or collected cash).

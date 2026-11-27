@@ -98,4 +98,39 @@ class StaffBookingTest extends TestCase
             ->post(route('admin.bookings.store'), $this->payload())
             ->assertForbidden();
     }
+
+    public function test_the_owner_can_move_a_booking(): void
+    {
+        $other = Court::factory()->create(['hourly_rate' => 250]);
+        $booking = Appointment::factory()->for($this->court)->at(Carbon::parse('2026-11-03 09:00'))->create();
+
+        $this->actingAs($this->owner)
+            ->put(route('admin.bookings.update', $booking), [
+                'court_id' => $other->id,
+                'date' => '2026-11-04',
+                'hour' => 14,
+                'hours' => 2,
+            ])
+            ->assertRedirect(route('admin.bookings.index'));
+
+        $booking->refresh();
+        $this->assertTrue($booking->court->is($other));
+        $this->assertSame('2026-11-04 14:00:00', $booking->effective_datetime->toDateTimeString());
+        $this->assertSame(500, $booking->total_amount);
+    }
+
+    public function test_a_cancelled_booking_cannot_be_moved(): void
+    {
+        $booking = Appointment::factory()->for($this->court)->cancelled()->create();
+
+        $this->actingAs($this->owner)
+            ->from(route('admin.bookings.index'))
+            ->put(route('admin.bookings.update', $booking), [
+                'court_id' => $this->court->id,
+                'date' => '2026-11-04',
+                'hour' => 14,
+                'hours' => 1,
+            ])
+            ->assertSessionHas('error');
+    }
 }
