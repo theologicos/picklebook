@@ -4,6 +4,7 @@ use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\RegisterController;
+use App\Http\Middleware\SetLocale;
 use Illuminate\Support\Facades\Route;
 
 use App\Http\Controllers\Admin\CourtController;
@@ -19,6 +20,13 @@ use App\Http\Controllers\OpenPlayController;
 Route::get('/', function () {
     return view('welcome');
 })->name('home');
+
+// Language picker: remembered for this visitor's session.
+Route::post('/locale/{locale}', function (string $locale) {
+    session(['locale' => $locale]);
+
+    return back();
+})->whereIn('locale', SetLocale::SUPPORTED)->name('locale.switch');
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', [LoginController::class, 'create'])->name('login');
