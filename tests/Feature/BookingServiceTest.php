@@ -240,6 +240,30 @@ class BookingServiceTest extends TestCase
         $this->assertSame(PaymentStatus::Paid, $booking->payment_status);
     }
 
+    public function test_an_expired_hold_cannot_be_confirmed_over_a_newer_booking(): void
+    {
+        $booking = $this->book();
+        Carbon::setTestNow(now()->addMinutes(90));
+        $this->bookings->book($this->court, User::factory()->create(), Carbon::parse('2026-11-03 09:00'), 1, PaymentMethod::Cash);
+
+        try {
+            $this->bookings->confirmPayment($booking);
+            $this->fail('Expected the confirmation to be refused.');
+        } catch (BookingException) {
+            $this->assertSame(AppointmentStatus::Pending, $booking->fresh()->status);
+        }
+    }
+
+    public function test_an_expired_hold_can_be_confirmed_while_the_slot_is_free(): void
+    {
+        $booking = $this->book();
+        Carbon::setTestNow(now()->addMinutes(90));
+
+        $this->bookings->confirmPayment($booking);
+
+        $this->assertSame(AppointmentStatus::Confirmed, $booking->fresh()->status);
+    }
+
     public function test_cancelled_bookings_cannot_be_confirmed(): void
     {
         $booking = $this->book();

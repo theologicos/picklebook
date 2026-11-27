@@ -179,12 +179,22 @@ class BookingService
             throw new BookingException(__('A cancelled booking cannot be confirmed. Please create a new booking instead.'));
         }
 
-        $appointment->update([
-            'status' => AppointmentStatus::Confirmed,
-            'payment_status' => PaymentStatus::Paid,
-        ]);
+        return DB::transaction(function () use ($appointment) {
+            Court::query()->whereKey($appointment->court_id)->lockForUpdate()->first();
 
-        return $appointment;
+            // An unpaid booking whose hold ran out no longer owns its slot; someone may have taken it since.
+            if ($appointment->isHoldExpired()
+                && ! $this->availability->isAvailable($appointment->court, $appointment->effective_datetime, $appointment->duration_hours, $appointment->id)) {
+                throw new BookingException(__('The hold on this booking ran out and the slot was booked by someone else. Cancel it and refund the customer if they paid.'));
+            }
+
+            $appointment->update([
+                'status' => AppointmentStatus::Confirmed,
+                'payment_status' => PaymentStatus::Paid,
+            ]);
+
+            return $appointment;
+        });
     }
 
     /**
