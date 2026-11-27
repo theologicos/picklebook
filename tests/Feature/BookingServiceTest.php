@@ -63,6 +63,17 @@ class BookingServiceTest extends TestCase
         $this->assertMatchesRegularExpression('/^PB-/', $booking->reference_code);
     }
 
+    public function test_the_price_breakdown_is_frozen_with_the_booking(): void
+    {
+        $booking = $this->book('2026-11-03 16:00', 2);
+
+        $this->court->update(['hourly_rate' => 500, 'peak_hourly_rate' => 700]);
+
+        $lines = $booking->fresh()->priceLines();
+        $this->assertSame([300, 450], array_column($lines, 'rate'));
+        $this->assertSame($booking->total_amount, array_sum(array_column($lines, 'rate')));
+    }
+
     public function test_a_pay_at_court_booking_is_confirmed_immediately(): void
     {
         $booking = $this->book(method: PaymentMethod::Cash);
@@ -264,6 +275,7 @@ class BookingServiceTest extends TestCase
         $this->bookings->reschedule($booking, $this->court, Carbon::parse('2026-11-03 18:00'), 1);
         $booking->refresh();
         $this->assertSame(450, $booking->total_amount);
+        $this->assertSame([450], array_column($booking->priceLines(), 'rate'));
         $this->assertSame('2026-11-03 19:00:00', $booking->ends_at->toDateTimeString());
     }
 

@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\AppointmentStatus;
 use App\Enums\PaymentMethod;
 use App\Enums\PaymentStatus;
+use App\Services\PriceCalculator;
 use App\Support\Business;
 use Carbon\CarbonInterface;
 use Database\Factories\AppointmentFactory;
@@ -30,6 +31,7 @@ class Appointment extends Model
         'ends_at',
         'status',
         'total_amount',
+        'price_breakdown',
         'payment_method',
         'payment_status',
         'gcash_reference',
@@ -43,6 +45,7 @@ class Appointment extends Model
             'ends_at' => 'datetime',
             'duration_hours' => 'integer',
             'total_amount' => 'integer',
+            'price_breakdown' => 'array',
             'status' => AppointmentStatus::class,
             'payment_method' => PaymentMethod::class,
             'payment_status' => PaymentStatus::class,
@@ -207,6 +210,18 @@ class Appointment extends Model
         $cutoff = $this->effective_datetime->copy()->subHours(app(Business::class)->cancellationHours());
 
         return now()->lt($cutoff);
+    }
+
+    /**
+     * The hour-by-hour price lines the customer was charged.
+     * Bookings made before the breakdown was stored fall back to today's rates.
+     *
+     * @return list<array{hour: int, rate: int, peak: bool}>
+     */
+    public function priceLines(): array
+    {
+        return $this->price_breakdown
+            ?? app(PriceCalculator::class)->breakdown($this->court, $this->effective_datetime, $this->duration_hours);
     }
 
     public function getRouteKeyName(): string

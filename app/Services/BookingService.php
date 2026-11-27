@@ -112,6 +112,7 @@ class BookingService
             $this->assertBookable($court, $start, $hours, $asStaff);
 
             $needsPaymentFirst = ! $asStaff && $method === PaymentMethod::Gcash;
+            $breakdown = $this->prices->breakdown($court, $start, $hours);
 
             return Appointment::create([
                 'reference_code' => Appointment::generateReferenceCode(),
@@ -121,7 +122,8 @@ class BookingService
                 'duration_hours' => $hours,
                 'ends_at' => $start->copy()->addHours($hours),
                 'status' => $needsPaymentFirst ? AppointmentStatus::Pending : AppointmentStatus::Confirmed,
-                'total_amount' => $this->prices->total($court, $start, $hours),
+                'total_amount' => array_sum(array_column($breakdown, 'rate')),
+                'price_breakdown' => $breakdown,
                 'payment_method' => $method,
                 'payment_status' => $asStaff ? $paymentStatus : PaymentStatus::Unpaid,
                 'notes' => filled($notes) ? $notes : null,
@@ -208,12 +210,15 @@ class BookingService
 
             $this->assertBookable($court, $start, $hours, asStaff: true, ignoreAppointmentId: $appointment->id);
 
+            $breakdown = $this->prices->breakdown($court, $start, $hours);
+
             $appointment->update([
                 'court_id' => $court->getKey(),
                 'effective_datetime' => $start,
                 'duration_hours' => $hours,
                 'ends_at' => $start->copy()->addHours($hours),
-                'total_amount' => $this->prices->total($court, $start, $hours),
+                'total_amount' => array_sum(array_column($breakdown, 'rate')),
+                'price_breakdown' => $breakdown,
                 'notes' => filled($notes) ? $notes : null,
             ]);
 

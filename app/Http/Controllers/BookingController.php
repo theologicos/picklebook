@@ -92,7 +92,8 @@ class BookingController extends Controller
 
         return view('bookings.show', [
             'booking' => $appointment->load('court'),
-            'breakdown' => $this->prices->breakdown($appointment->court, $appointment->effective_datetime, $appointment->duration_hours),
+            // Frozen at booking time, so it always adds up to total_amount.
+            'breakdown' => $appointment->priceLines(),
         ]);
     }
 
