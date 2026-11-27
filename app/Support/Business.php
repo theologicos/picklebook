@@ -75,6 +75,25 @@ class Business
         $this->refresh();
     }
 
+    /**
+     * Every known setting with its current value, e.g. for the settings form.
+     *
+     * @return array<string, mixed>
+     */
+    public function values(): array
+    {
+        $values = [];
+
+        foreach (array_keys(self::DEFAULTS) as $key) {
+            $values[$key] = $this->get($key);
+        }
+
+        $values['peak_hours'] = $this->peakHours();
+        $values['allow_pay_at_court'] = $this->allowPayAtCourt();
+
+        return $values;
+    }
+
     public function refresh(): void
     {
         $this->stored = null;

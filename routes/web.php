@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\RegisterController;
 use Illuminate\Support\Facades\Route;
@@ -51,6 +52,9 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     Route::post('open-play/games/{game}/finish', [AdminOpenPlayController::class, 'finishGame'])->name('open-play.games.finish');
     Route::post('open-play/entries/{entry}/check-in', [AdminOpenPlayController::class, 'checkIn'])->name('open-play.entries.check-in');
     Route::post('open-play/entries/{entry}/remove', [AdminOpenPlayController::class, 'remove'])->name('open-play.entries.remove');
+
+    Route::get('settings', [SettingsController::class, 'edit'])->name('settings.edit');
+    Route::put('settings', [SettingsController::class, 'update'])->name('settings.update');
 });
 
 Route::get('/book', [CourtScheduleController::class, 'index'])->name('book');
