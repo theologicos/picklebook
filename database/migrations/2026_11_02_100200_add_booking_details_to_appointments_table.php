@@ -46,11 +46,18 @@ return new class extends Migration {
      */
     public function down(): void
     {
+        // MySQL uses the (court_id, effective_datetime) index for the court_id foreign key
+        // and refuses to drop it, so take the foreign key off first and put it back after.
+        Schema::table('appointments', function (Blueprint $table) {
+            $table->dropForeign(['court_id']);
+        });
+
         Schema::table('appointments', function (Blueprint $table) {
             $table->dropUnique(['reference_code']);
             $table->dropUnique(['gcash_reference']);
             $table->dropIndex(['status']);
             $table->dropIndex(['court_id', 'effective_datetime']);
+            $table->foreign('court_id')->references('id')->on('courts')->cascadeOnDelete();
             $table->dropColumn([
                 'reference_code',
                 'duration_hours',

@@ -58,7 +58,8 @@ return new class extends Migration {
             $table->foreignId('open_play_entry_id')
                 ->constrained()
                 ->cascadeOnDelete();
-            $table->unique(['open_play_game_id', 'open_play_entry_id']);
+            // Named by hand: the generated name is 66 characters and MySQL allows 64.
+            $table->unique(['open_play_game_id', 'open_play_entry_id'], 'open_play_game_players_game_entry_unique');
         });
     }
 
