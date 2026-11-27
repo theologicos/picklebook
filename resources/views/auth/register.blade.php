@@ -22,6 +22,7 @@
                      :hint="__('We use this to log you in and to reach you about your booking.')" required />
 
             <x-password name="password" autocomplete="new-password" :hint="__('At least 8 characters.')" required />
+            <x-password name="password_confirmation" :label="__('Confirm password')" autocomplete="new-password" required />
 
             <button type="submit" class="btn btn-primary w-full">{{ __('Create account') }}</button>
         </form>

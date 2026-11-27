@@ -18,6 +18,7 @@ class RegisterTest extends TestCase
             'last_name' => 'Dela Cruz',
             'mobile_number' => '0917 123 4567',
             'password' => 'secret-pass',
+            'password_confirmation' => 'secret-pass',
         ], $overrides);
     }
 
@@ -68,5 +69,13 @@ class RegisterTest extends TestCase
         $this->post('/register', [])->assertSessionHasErrors(['first_name', 'last_name', 'mobile_number', 'password']);
         $this->post('/register', $this->payload(['password' => 'short']))->assertSessionHasErrors('password');
         $this->post('/register', $this->payload(['mobile_number' => '12345']))->assertSessionHasErrors('mobile_number');
+    }
+
+    public function test_the_password_must_be_typed_twice(): void
+    {
+        $this->post('/register', $this->payload(['password_confirmation' => 'something-else']))
+            ->assertSessionHasErrors('password');
+
+        $this->assertGuest();
     }
 }
