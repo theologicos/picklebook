@@ -4,6 +4,8 @@ namespace Tests\Feature\Admin;
 
 use App\Models\Appointment;
 use App\Models\Court;
+use App\Models\OpenPlayEntry;
+use App\Models\OpenPlaySession;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -60,5 +62,26 @@ class DashboardTest extends TestCase
                 && $stats['revenue_month'] === 1000
                 && $stats['utilization'] === 19) // 3 of 16 hours
             ->assertSee('₱1,000');
+    }
+
+    public function test_open_play_counts_towards_revenue_and_court_use(): void
+    {
+        $court = Court::factory()->create();
+        $session = OpenPlaySession::factory()->create([
+            'court_id' => $court->id,
+            'starts_at' => now()->setTime(18, 0),
+            'ends_at' => now()->setTime(20, 0),
+        ]);
+        OpenPlayEntry::factory()->count(3)->create(['open_play_session_id' => $session->id, 'payment_status' => 'paid', 'amount' => 150]);
+        OpenPlayEntry::factory()->create(['open_play_session_id' => $session->id, 'amount' => 150]); // not paid yet
+        OpenPlayEntry::factory()->create(['open_play_session_id' => $session->id, 'payment_status' => 'paid', 'status' => 'left', 'amount' => 150]);
+
+        $this->actingAs(User::factory()->admin()->create())
+            ->get('/admin')
+            ->assertOk()
+            ->assertViewHas('stats', fn (array $stats) => $stats['revenue_today'] === 450
+                && $stats['revenue_month'] === 450
+                && $stats['open_play_hours_today'] === 2
+                && $stats['utilization'] === 13); // 2 of 16 hours
     }
 }

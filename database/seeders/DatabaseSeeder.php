@@ -10,7 +10,7 @@ use Illuminate\Database\Seeder;
 class DatabaseSeeder extends Seeder
 {
     /**
-     * Owner login: 09123456789 / password. Player login: 09123123123 / password.
+     * Owner login: 09170000001 / password. Player login: 09170000002 / password.
      */
     public function run(): void
     {
